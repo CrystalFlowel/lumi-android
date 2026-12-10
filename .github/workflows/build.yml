@@ -21,7 +21,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.9'
 
       - name: Generate Android Project via Python
         run: |
@@ -59,7 +59,7 @@ jobs:
 
           with open("build.gradle", "w", encoding="utf-8") as f:
               f.write('''plugins {
-              id 'com.android.application' version '8.3.2' apply false
+              id 'com.android.application' version '8.6.1' apply false
           }
           ''')
 
@@ -70,11 +70,11 @@ jobs:
               f.write('''plugins { id 'com.android.application' }
           android {
               namespace 'ru.lumiinteractive.lumijump'
-              compileSdk 34
+              compileSdk 35
               defaultConfig {
                   applicationId "ru.lumiinteractive.lumijump"
                   minSdk 23
-                  targetSdk 34
+                  targetSdk 35
                   versionCode 1
                   versionName "1.0.0"
               }
@@ -98,7 +98,7 @@ jobs:
               }
           }
           dependencies {
-              implementation 'androidx.appcompat:appcompat:1.6.1'
+              implementation 'androidx.appcompat:appcompat:1.7.0'
               implementation 'com.my.target:mytarget-sdk:5.52.5'
               implementation 'com.google.android.gms:play-services-ads-identifier:18.1.0'
           }
@@ -245,6 +245,7 @@ jobs:
       - name: Generate Keystore and Build Release APK
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0" > /dev/null 2>&1 || true
           if [ ! -f "release.keystore" ]; then
             keytool -genkeypair -v -keystore release.keystore -alias lumi_key \
               -keyalg RSA -keysize 2048 -validity 10000 \
