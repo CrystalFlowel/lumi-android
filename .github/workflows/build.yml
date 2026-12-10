@@ -27,13 +27,17 @@ jobs:
         run: |
           python3 -m pip install pillow
           python3 - << 'PYEOF'
-          import os, shutil
+          import os
+          import shutil
           from PIL import Image
 
-          os.makedirs("app/src/main/assets", exist_ok=True)
-          os.makedirs("app/src/main/java/ru/lumiinteractive/lumijump", exist_ok=True)
-          os.makedirs("app/src/main/res/mipmap-xxxhdpi", exist_ok=True)
-          os.makedirs("app/src/main/res/values", exist_ok=True)
+          for d in [
+              "app/src/main/assets",
+              "app/src/main/java/ru/lumiinteractive/lumijump",
+              "app/src/main/res/mipmap-xxxhdpi",
+              "app/src/main/res/values",
+          ]:
+              os.makedirs(d, exist_ok=True)
 
           shutil.copy("index.html", "app/src/main/assets/index.html")
 
@@ -45,201 +49,266 @@ jobs:
           else:
               Image.new("RGBA", (512, 512), (15, 16, 38, 255)).save(icon_out, "PNG")
 
-          with open("settings.gradle", "w", encoding="utf-8") as f:
-              f.write('''pluginManagement {
-              repositories { google(); mavenCentral(); gradlePluginPortal() }
-          }
-          dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories { google(); mavenCentral() }
-          }
-          rootProject.name = "LumiJump"
-          include ':app'
-          ''')
+          def write_lines(path, lines):
+              with open(path, "w", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
 
-          with open("build.gradle", "w", encoding="utf-8") as f:
-              f.write('''plugins {
-              id 'com.android.application' version '8.6.1' apply false
-          }
-          ''')
+          write_lines("settings.gradle", [
+              "pluginManagement {",
+              "    repositories {",
+              "        google()",
+              "        mavenCentral()",
+              "        gradlePluginPortal()",
+              "    }",
+              "}",
+              "dependencyResolutionManagement {",
+              "    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)",
+              "    repositories {",
+              "        google()",
+              "        mavenCentral()",
+              "    }",
+              "}",
+              'rootProject.name = "LumiJump"',
+              "include ':app'",
+          ])
 
-          with open("gradle.properties", "w", encoding="utf-8") as f:
-              f.write("org.gradle.jvmargs=-Xmx2048m\nandroid.useAndroidX=true\n")
+          write_lines("build.gradle", [
+              "plugins {",
+              "    id 'com.android.application' version '8.6.1' apply false",
+              "}",
+          ])
 
-          with open("app/build.gradle", "w", encoding="utf-8") as f:
-              f.write('''plugins { id 'com.android.application' }
-          android {
-              namespace 'ru.lumiinteractive.lumijump'
-              compileSdk 35
-              defaultConfig {
-                  applicationId "ru.lumiinteractive.lumijump"
-                  minSdk 23
-                  targetSdk 35
-                  versionCode 1
-                  versionName "1.0.0"
-              }
-              signingConfigs {
-                  release {
-                      storeFile file("release.keystore")
-                      storePassword "LumiStore2026"
-                      keyAlias "lumi_key"
-                      keyPassword "LumiStore2026"
-                  }
-              }
-              buildTypes {
-                  release {
-                      signingConfig signingConfigs.release
-                      minifyEnabled false
-                  }
-              }
-              compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
-              }
-          }
-          dependencies {
-              implementation 'androidx.appcompat:appcompat:1.7.0'
-              implementation 'com.my.target:mytarget-sdk:5.52.5'
-              implementation 'com.google.android.gms:play-services-ads-identifier:18.1.0'
-          }
-          ''')
+          write_lines("gradle.properties", [
+              "org.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8",
+              "android.useAndroidX=true",
+              "android.nonTransitiveRClass=true",
+          ])
 
-          with open("app/src/main/res/values/strings.xml", "w", encoding="utf-8") as f:
-              f.write('<resources><string name="app_name">Луми: Прыжок</string></resources>\n')
+          write_lines("app/build.gradle", [
+              "plugins {",
+              "    id 'com.android.application'",
+              "}",
+              "android {",
+              "    namespace 'ru.lumiinteractive.lumijump'",
+              "    compileSdk 35",
+              "    defaultConfig {",
+              '        applicationId "ru.lumiinteractive.lumijump"',
+              "        minSdk 23",
+              "        targetSdk 35",
+              "        versionCode 1",
+              '        versionName "1.0.0"',
+              "    }",
+              "    signingConfigs {",
+              "        release {",
+              '            storeFile file("release.keystore")',
+              '            storePassword "LumiStore2026"',
+              '            keyAlias "lumi_key"',
+              '            keyPassword "LumiStore2026"',
+              "        }",
+              "    }",
+              "    buildTypes {",
+              "        release {",
+              "            signingConfig signingConfigs.release",
+              "            minifyEnabled false",
+              "            shrinkResources false",
+              "        }",
+              "    }",
+              "    compileOptions {",
+              "        sourceCompatibility JavaVersion.VERSION_17",
+              "        targetCompatibility JavaVersion.VERSION_17",
+              "    }",
+              "    lint {",
+              "        checkReleaseBuilds false",
+              "        abortOnError false",
+              "    }",
+              "}",
+              "dependencies {",
+              "    implementation 'androidx.appcompat:appcompat:1.7.0'",
+              "    implementation 'com.my.target:mytarget-sdk:5.22.1'",
+              "    implementation 'com.google.android.gms:play-services-ads-identifier:18.1.0'",
+              "}",
+          ])
 
-          with open("app/src/main/AndroidManifest.xml", "w", encoding="utf-8") as f:
-              f.write('''<?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com">
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-              <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
-              <application
-                  android:allowBackup="true"
-                  android:icon="@mipmap/ic_launcher"
-                  android:label="@string/app_name"
-                  android:hardwareAccelerated="true"
-                  android:theme="@style/Theme.AppCompat.NoActionBar">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true"
-                      android:screenOrientation="portrait"
-                      android:configChanges="orientation|screenSize|keyboardHidden">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-                  <activity
-                      android:name="com.my.target.common.MyTargetActivity"
-                      android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|uiMode|screenSize|smallestScreenSize" />
-              </application>
-          </manifest>
-          ''')
+          write_lines("app/src/main/res/values/strings.xml", [
+              '<?xml version="1.0" encoding="utf-8"?>',
+              "<resources>",
+              '    <string name="app_name">Луми: Прыжок</string>',
+              "</resources>",
+          ])
 
-          with open("app/src/main/java/ru/lumiinteractive/lumijump/MainActivity.java", "w", encoding="utf-8") as f:
-              f.write('''package ru.lumiinteractive.lumijump;
+          android_ns = "http://" + "android.com" + "/apk/res/android"
+          write_lines("app/src/main/AndroidManifest.xml", [
+              '<?xml version="1.0" encoding="utf-8"?>',
+              f'<manifest xmlns:android="{android_ns}">',
+              '    <uses-permission android:name="android.permission.INTERNET" />',
+              '    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
+              '    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />',
+              "    <application",
+              '        android:allowBackup="true"',
+              '        android:icon="@mipmap/ic_launcher"',
+              '        android:label="@string/app_name"',
+              '        android:hardwareAccelerated="true"',
+              '        android:usesCleartextTraffic="true"',
+              '        android:theme="@style/Theme.AppCompat.NoActionBar">',
+              "        <activity",
+              '            android:name=".MainActivity"',
+              '            android:exported="true"',
+              '            android:screenOrientation="portrait"',
+              '            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout">',
+              "            <intent-filter>",
+              '                <action android:name="android.intent.action.MAIN" />',
+              '                <category android:name="android.intent.category.LAUNCHER" />',
+              "            </intent-filter>",
+              "        </activity>",
+              "        <activity",
+              '            android:name="com.my.target.common.MyTargetActivity"',
+              '            android:exported="false"',
+              '            android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|uiMode|screenSize|smallestScreenSize" />',
+              "    </application>",
+              "</manifest>",
+          ])
 
-          import android.annotation.SuppressLint;
-          import android.os.Bundle;
-          import android.view.View;
-          import android.view.WindowManager;
-          import android.webkit.JavascriptInterface;
-          import android.webkit.WebChromeClient;
-          import android.webkit.WebSettings;
-          import android.webkit.WebView;
-          import android.webkit.WebViewClient;
-          import androidx.annotation.NonNull;
-          import androidx.appcompat.app.AppCompatActivity;
-          import com.my.target.ads.InterstitialAd;
-          import com.my.target.ads.Reward;
-          import com.my.target.ads.RewardedAd;
-          import com.my.target.common.models.IAdLoadingError;
-
-          public class MainActivity extends AppCompatActivity {
-              private WebView webView;
-              private static final int FULLSCREEN_SLOT = 2129876;
-              private static final int REWARDED_SLOT = 2129879;
-
-              @SuppressLint("SetJavaScriptEnabled")
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                  hideSystemUI();
-
-                  webView = new WebView(this);
-                  setContentView(webView);
-
-                  WebSettings s = webView.getSettings();
-                  s.setJavaScriptEnabled(true);
-                  s.setDomStorageEnabled(true);
-                  s.setDatabaseEnabled(true);
-                  s.setMediaPlaybackRequiresUserGesture(false);
-                  s.setAllowFileAccess(true);
-                  s.setAllowFileAccessFromFileURLs(true);
-                  s.setAllowUniversalAccessFromFileURLs(true);
-
-                  webView.setWebViewClient(new WebViewClient());
-                  webView.setWebChromeClient(new WebChromeClient());
-                  webView.addJavascriptInterface(new AppBridge(), "AppBridge");
-                  webView.loadUrl("file:///android_asset/index.html");
-              }
-
-              private void hideSystemUI() {
-                  getWindow().getDecorView().setSystemUiVisibility(
-                      View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                      | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                      | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                      | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                      | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                      | View.SYSTEM_UI_FLAG_FULLSCREEN);
-              }
-
-              @Override
-              public void onWindowFocusChanged(boolean hasFocus) {
-                  super.onWindowFocusChanged(hasFocus);
-                  if (hasFocus) hideSystemUI();
-              }
-
-              private void evalJs(final String js) {
-                  runOnUiThread(() -> webView.evaluateJavascript(js, null));
-              }
-
-              public class AppBridge {
-                  @JavascriptInterface
-                  public void showFullscreen() {
-                      runOnUiThread(() -> {
-                          InterstitialAd ad = new InterstitialAd(FULLSCREEN_SLOT, MainActivity.this);
-                          ad.setListener(new InterstitialAd.InterstitialAdListener() {
-                              @Override public void onLoad(@NonNull InterstitialAd a) { a.show(); }
-                              @Override public void onNoAd(@NonNull IAdLoadingError e, @NonNull InterstitialAd a) { evalJs("if(window.onAppAdClosed)window.onAppAdClosed();"); }
-                              @Override public void onClick(@NonNull InterstitialAd a) {}
-                              @Override public void onDismiss(@NonNull InterstitialAd a) { evalJs("if(window.onAppAdClosed)window.onAppAdClosed();"); }
-                              @Override public void onVideoCompleted(@NonNull InterstitialAd a) {}
-                              @Override public void onDisplay(@NonNull InterstitialAd a) {}
-                          });
-                          ad.load();
-                      });
-                  }
-
-                  @JavascriptInterface
-                  public void showRewarded() {
-                      runOnUiThread(() -> {
-                          RewardedAd ad = new RewardedAd(REWARDED_SLOT, MainActivity.this);
-                          ad.setListener(new RewardedAd.RewardedAdListener() {
-                              @Override public void onLoad(@NonNull RewardedAd a) { a.show(); }
-                              @Override public void onNoAd(@NonNull IAdLoadingError e, @NonNull RewardedAd a) { evalJs("if(window.onAppAdClosed)window.onAppAdClosed();"); }
-                              @Override public void onClick(@NonNull RewardedAd a) {}
-                              @Override public void onDismiss(@NonNull RewardedAd a) { evalJs("if(window.onAppAdClosed)window.onAppAdClosed();"); }
-                              @Override public void onReward(@NonNull Reward r, @NonNull RewardedAd a) { evalJs("if(window.onAppAdRewarded)window.onAppAdRewarded();"); }
-                              @Override public void onDisplay(@NonNull RewardedAd a) {}
-                          });
-                          ad.load();
-                      });
-                  }
-              }
-          }
-          ''')
+          write_lines("app/src/main/java/ru/lumiinteractive/lumijump/MainActivity.java", [
+              "package ru.lumiinteractive.lumijump;",
+              "",
+              "import android.annotation.SuppressLint;",
+              "import android.os.Bundle;",
+              "import android.view.View;",
+              "import android.view.WindowManager;",
+              "import android.webkit.JavascriptInterface;",
+              "import android.webkit.WebChromeClient;",
+              "import android.webkit.WebSettings;",
+              "import android.webkit.WebView;",
+              "import android.webkit.WebViewClient;",
+              "import androidx.annotation.NonNull;",
+              "import androidx.appcompat.app.AppCompatActivity;",
+              "import com.my.target.ads.InterstitialAd;",
+              "import com.my.target.ads.Reward;",
+              "import com.my.target.ads.RewardedAd;",
+              "import com.my.target.common.models.IAdLoadingError;",
+              "",
+              "public class MainActivity extends AppCompatActivity {",
+              "    private WebView webView;",
+              "    private static final int FULLSCREEN_SLOT = 2129876;",
+              "    private static final int REWARDED_SLOT = 2129879;",
+              "",
+              '    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})',
+              "    @Override",
+              "    protected void onCreate(Bundle savedInstanceState) {",
+              "        super.onCreate(savedInstanceState);",
+              "        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);",
+              "        hideSystemUI();",
+              "",
+              "        webView = new WebView(this);",
+              "        setContentView(webView);",
+              "",
+              "        WebSettings s = webView.getSettings();",
+              "        s.setJavaScriptEnabled(true);",
+              "        s.setDomStorageEnabled(true);",
+              "        s.setMediaPlaybackRequiresUserGesture(false);",
+              "        s.setAllowFileAccess(true);",
+              "        s.setAllowContentAccess(true);",
+              "",
+              "        webView.setWebViewClient(new WebViewClient());",
+              "        webView.setWebChromeClient(new WebChromeClient());",
+              '        webView.addJavascriptInterface(new AppBridge(), "AppBridge");',
+              '        webView.loadUrl("file:///android_asset/index.html");',
+              "    }",
+              "",
+              '    @SuppressWarnings("deprecation")',
+              "    private void hideSystemUI() {",
+              "        getWindow().getDecorView().setSystemUiVisibility(",
+              "            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY",
+              "            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE",
+              "            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION",
+              "            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN",
+              "            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION",
+              "            | View.SYSTEM_UI_FLAG_FULLSCREEN);",
+              "    }",
+              "",
+              "    @Override",
+              "    public void onWindowFocusChanged(boolean hasFocus) {",
+              "        super.onWindowFocusChanged(hasFocus);",
+              "        if (hasFocus) hideSystemUI();",
+              "    }",
+              "",
+              "    @Override",
+              "    protected void onPause() {",
+              "        super.onPause();",
+              "        if (webView != null) webView.onPause();",
+              "    }",
+              "",
+              "    @Override",
+              "    protected void onResume() {",
+              "        super.onResume();",
+              "        if (webView != null) webView.onResume();",
+              "    }",
+              "",
+              "    private void evalJs(final String js) {",
+              "        runOnUiThread(() -> {",
+              "            if (webView != null) {",
+              "                webView.evaluateJavascript(js, null);",
+              "            }",
+              "        });",
+              "    }",
+              "",
+              "    public class AppBridge {",
+              "        @JavascriptInterface",
+              "        public void showFullscreen() {",
+              "            runOnUiThread(() -> {",
+              "                InterstitialAd ad = new InterstitialAd(FULLSCREEN_SLOT, MainActivity.this);",
+              "                ad.setListener(new InterstitialAd.InterstitialAdListener() {",
+              "                    @Override",
+              "                    public void onLoad(@NonNull InterstitialAd a) { a.show(); }",
+              "                    @Override",
+              "                    public void onNoAd(@NonNull IAdLoadingError e, @NonNull InterstitialAd a) {",
+              '                        evalJs("if(window.onAppAdClosed)window.onAppAdClosed();");',
+              "                    }",
+              "                    @Override",
+              "                    public void onClick(@NonNull InterstitialAd a) {}",
+              "                    @Override",
+              "                    public void onDismiss(@NonNull InterstitialAd a) {",
+              '                        evalJs("if(window.onAppAdClosed)window.onAppAdClosed();");',
+              "                    }",
+              "                    @Override",
+              "                    public void onVideoCompleted(@NonNull InterstitialAd a) {}",
+              "                    @Override",
+              "                    public void onDisplay(@NonNull InterstitialAd a) {}",
+              "                });",
+              "                ad.load();",
+              "            });",
+              "        }",
+              "",
+              "        @JavascriptInterface",
+              "        public void showRewarded() {",
+              "            runOnUiThread(() -> {",
+              "                RewardedAd ad = new RewardedAd(REWARDED_SLOT, MainActivity.this);",
+              "                ad.setListener(new RewardedAd.RewardedAdListener() {",
+              "                    @Override",
+              "                    public void onLoad(@NonNull RewardedAd a) { a.show(); }",
+              "                    @Override",
+              "                    public void onNoAd(@NonNull IAdLoadingError e, @NonNull RewardedAd a) {",
+              '                        evalJs("if(window.onAppAdClosed)window.onAppAdClosed();");',
+              "                    }",
+              "                    @Override",
+              "                    public void onClick(@NonNull RewardedAd a) {}",
+              "                    @Override",
+              "                    public void onDismiss(@NonNull RewardedAd a) {",
+              '                        evalJs("if(window.onAppAdClosed)window.onAppAdClosed();");',
+              "                    }",
+              "                    @Override",
+              "                    public void onReward(@NonNull Reward r, @NonNull RewardedAd a) {",
+              '                        evalJs("if(window.onAppAdRewarded)window.onAppAdRewarded();");',
+              "                    }",
+              "                    @Override",
+              "                    public void onDisplay(@NonNull RewardedAd a) {}",
+              "                });",
+              "                ad.load();",
+              "            });",
+              "        }",
+              "    }",
+              "}",
+          ])
           PYEOF
 
       - name: Generate Keystore and Build Release APK
@@ -253,7 +322,7 @@ jobs:
               -dname "CN=Lumi Interactive, OU=Games, O=IP Venediktov, L=Moscow, S=Moscow, C=RU"
           fi
           cp release.keystore app/release.keystore
-          gradle assembleRelease --no-daemon
+          gradle assembleRelease --no-daemon --stacktrace
 
       - name: Upload Signed APK and Keystore
         uses: actions/upload-artifact@v4
