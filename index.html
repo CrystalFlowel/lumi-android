@@ -4,8 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Луми: Прыжок в Небо</title>
-    <!-- Official VK Bridge SDK with safe fallback for local preview & native WebView -->
-    <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js" onerror="window.__vkBridgeLoadFailed = true;"></script>
     <style>
         /* ==========================================================================
            STRICT VK MINI APPS & MOBILE WEBVIEW COMPLIANCE CSS (NO BACKDROP-FILTER)
@@ -95,7 +93,7 @@
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            padding: 14px 16px;
+            padding: 14px 68px 14px 16px;
             width: 100%;
             gap: 8px;
         }
@@ -221,6 +219,15 @@
             width: 22px;
             height: 22px;
             fill: currentColor;
+        }
+
+        /* Global Mute Button Always Accessible Above Menu, Shop & Game Over */
+        .mute-global-btn {
+            position: absolute;
+            top: 14px;
+            right: 16px;
+            z-index: 55;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
         }
 
         /* ==========================================================================
@@ -411,13 +418,13 @@
         #shopScreen {
             background: rgba(6, 10, 22, 0.86);
             z-index: 30;
-            padding: 14px;
+            padding: 66px 14px 14px 14px;
         }
 
         .shop-card {
             width: 100%;
             max-width: 384px;
-            max-height: 92dvh;
+            max-height: calc(100dvh - 80px);
             background: #11192e;
             border: 1px solid rgba(255, 255, 255, 0.16);
             border-radius: 24px;
@@ -688,10 +695,14 @@
         /* ==========================================================================
            GAME OVER CARD (COMPACT & MOBILE SAFE)
            ========================================================================== */
+        #gameOverScreen {
+            padding: 64px 20px 20px 20px;
+        }
+
         .glass-card {
             width: 100%;
             max-width: 350px;
-            max-height: 92dvh;
+            max-height: calc(100dvh - 84px);
             overflow-y: auto;
             background: rgba(15, 23, 42, 0.96);
             border: 1px solid rgba(255, 255, 255, 0.18);
@@ -878,22 +889,29 @@
         /* Toast Notification */
         .toast-banner {
             position: absolute;
-            top: 72px;
+            top: 70px;
             left: 50%;
             transform: translateX(-50%) translateY(-10px);
+            max-width: calc(100% - 32px);
+            text-align: center;
             background: rgba(15, 23, 42, 0.96);
             border: 1px solid rgba(56, 239, 125, 0.7);
             color: #ffffff;
-            padding: 9px 18px;
-            border-radius: 999px;
+            padding: 10px 18px;
+            border-radius: 18px;
             font-size: 13px;
             font-weight: 800;
-            z-index: 60;
+            line-height: 1.3;
+            z-index: 65;
             opacity: 0;
             pointer-events: none;
-            white-space: nowrap;
             transition: opacity 0.25s ease, transform 0.25s ease;
             box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+        }
+
+        .toast-banner.warn {
+            border-color: rgba(255, 195, 0, 0.8);
+            color: #ffe57f;
         }
 
         .toast-banner.show {
@@ -901,7 +919,7 @@
             transform: translateX(-50%) translateY(0);
         }
 
-        /* Neutral Loading Spinner Overlay for Reward Fallback */
+        /* Neutral Loading Spinner Overlay for Rewarded Ad Status */
         .ad-loader-overlay {
             position: absolute;
             inset: 0;
@@ -917,22 +935,36 @@
         }
 
         .ad-loader-box {
-            width: 68px;
-            height: 68px;
+            min-width: 72px;
+            padding: 16px 20px;
             border-radius: 20px;
-            background: rgba(15, 23, 42, 0.92);
+            background: rgba(15, 23, 42, 0.94);
             border: 1px solid rgba(255, 255, 255, 0.16);
             box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
+            gap: 10px;
+        }
+
+        .ad-loader-text {
+            font-size: 13px;
+            font-weight: 800;
+            color: #e2e8f0;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+        }
+
+        .ad-loader-text.hidden {
+            display: none;
         }
 
         .ad-loader-spinner {
-            width: 32px;
-            height: 32px;
+            width: 34px;
+            height: 34px;
             border: 3.5px solid rgba(255, 255, 255, 0.18);
-            border-top-color: #78ffd6;
+            border-top-color: #38ef7d;
             border-radius: 50%;
             animation: spinAd 0.75s linear infinite;
         }
@@ -946,7 +978,7 @@
 
 <div id="app-wrapper">
     <div id="game-container">
-        <!-- Procedural 2D Game Canvas (1:1 Logical Resolution 450x800) -->
+        <!-- Procedural 2D Game Canvas -->
         <canvas id="gameCanvas" width="450" height="800"></canvas>
 
         <!-- HUD Layer -->
@@ -957,7 +989,7 @@
                         <div class="score-pill" id="hudScorePill" style="display: none;">
                             <span id="hudScoreVal">0</span><span class="unit" id="hudScoreUnit">м</span>
                         </div>
-                        <div class="coin-pill" id="hudCoinPill">
+                        <div class="coin-pill">
                             <span class="coin-dot"></span>
                             <span id="hudCoinVal">0</span>
                         </div>
@@ -968,14 +1000,6 @@
                         <div class="buff-badge dash hidden" id="buffDash">★ <span id="buffDashTime">0s</span></div>
                     </div>
                 </div>
-                <button class="icon-btn" id="muteBtn" aria-label="Toggle Sound" title="Toggle Sound">
-                    <svg id="iconSoundOn" viewBox="0 0 24 24">
-                        <path d="M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z"/>
-                    </svg>
-                    <svg id="iconSoundOff" viewBox="0 0 24 24" style="display:none;">
-                        <path d="M12,4L9.91,6.09L12,8.18M4.27,3L3,4.27L7.73,9H3V15H7L12,20V13.27L16.25,17.53C15.58,18.04 14.83,18.46 14,18.7V20.77C15.38,20.45 16.63,19.82 17.68,18.96L19.73,21L21,19.73L12,10.73M19,12C19,12.94 18.8,13.82 18.46,14.64L19.97,16.15C20.62,14.91 21,13.5 21,12C21,7.72 18,4.14 14,3.23V5.29C16.89,6.15 19,8.83 19,12M16.5,12C16.5,10.23 15.5,8.71 14,7.97V10.18L16.45,12.63C16.5,12.43 16.5,12.21 16.5,12Z"/>
-                    </svg>
-                </button>
             </div>
         </div>
 
@@ -1127,6 +1151,16 @@
             </div>
         </div>
 
+        <!-- GLOBAL MUTE BUTTON (ACCESSIBLE ON EVERY SCREEN) -->
+        <button class="icon-btn mute-global-btn" id="muteBtn" aria-label="Toggle Sound" title="Toggle Sound">
+            <svg id="iconSoundOn" viewBox="0 0 24 24">
+                <path d="M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z"/>
+            </svg>
+            <svg id="iconSoundOff" viewBox="0 0 24 24" style="display:none;">
+                <path d="M12,4L9.91,6.09L12,8.18M4.27,3L3,4.27L7.73,9H3V15H7L12,20V13.27L16.25,17.53C15.58,18.04 14.83,18.46 14,18.7V20.77C15.38,20.45 16.63,19.82 17.68,18.96L19.73,21L21,19.73L12,10.73M19,12C19,12.94 18.8,13.82 18.46,14.64L19.97,16.15C20.62,14.91 21,13.5 21,12C21,7.72 18,4.14 14,3.23V5.29C16.89,6.15 19,8.83 19,12M16.5,12C16.5,10.23 15.5,8.71 14,7.97V10.18L16.45,12.63C16.5,12.43 16.5,12.21 16.5,12Z"/>
+            </svg>
+        </button>
+
         <!-- TOAST NOTIFICATION -->
         <div class="toast-banner" id="toastBanner"></div>
 
@@ -1134,6 +1168,7 @@
         <div class="ad-loader-overlay hidden" id="adLoaderOverlay">
             <div class="ad-loader-box">
                 <div class="ad-loader-spinner"></div>
+                <div class="ad-loader-text hidden" id="adLoaderText">Загрузка...</div>
             </div>
         </div>
     </div>
@@ -1396,7 +1431,9 @@ const I18N = {
         doubleCoinsToast: '🪙 Монеты за забег удвоены!',
         shareRewardToast: `🎉 Спасибо! +${SHARE_REWARD_COINS} монет!`,
         shareDoneToast: '🚀 Рекорд отправлен друзьям!',
-        sharePostMsg: 'Я взлетел на {score}м в игре «Луми: Прыжок»! Сможешь выше?'
+        sharePostMsg: 'Я взлетел на {score}м в игре «Луми: Прыжок»! Сможешь выше?',
+        adLoading: 'Загрузка...',
+        adUnavailable: 'Реклама пока недоступна, попробуйте чуть позже'
     },
     en: {
         docTitle: 'Lumi: Skybound Spirit',
@@ -1439,7 +1476,9 @@ const I18N = {
         doubleCoinsToast: '🪙 Run coins doubled!',
         shareRewardToast: `🎉 Shared! +${SHARE_REWARD_COINS} coins!`,
         shareDoneToast: '🚀 Record shared!',
-        sharePostMsg: 'I climbed {score}m in Lumi: Skybound! Can you beat my altitude?'
+        sharePostMsg: 'I climbed {score}m in Lumi: Skybound! Can you beat my altitude?',
+        adLoading: 'Loading...',
+        adUnavailable: 'Ad is not available right now, please try again later'
     }
 };
 
@@ -1874,19 +1913,33 @@ const VKBridgeWrapper = {
     },
 
     initSDK() {
-        if (window.vkBridge && !window.__vkBridgeLoadFailed) {
-            this.bridge = window.vkBridge;
-            const hasVKParams = window.location.search.includes('vk_');
-            this.isVKEnv = hasVKParams;
+        const bootBridge = () => {
+            if (window.vkBridge && !window.__vkBridgeLoadFailed) {
+                this.bridge = window.vkBridge;
+                const hasVKParams = window.location.search.includes('vk_');
+                this.isVKEnv = hasVKParams;
 
-            this.bridge.send('VKWebAppInit')
-                .then(() => {
-                    this.loadCloudData();
-                    this.preloadNativeAds();
-                })
-                .catch(() => {
-                    this.isVKEnv = false;
-                });
+                this.bridge.send('VKWebAppInit')
+                    .then(() => {
+                        this.loadCloudData();
+                        this.preloadNativeAds();
+                    })
+                    .catch(() => {
+                        this.isVKEnv = false;
+                    });
+            }
+        };
+
+        if (window.vkBridge) {
+            bootBridge();
+        } else if (!this.hasAppBridge() && !window.__vkBridgeLoadFailed) {
+            // Load VK Bridge asynchronously so slow or offline networks never block startup
+            const script = document.createElement('script');
+            script.src = 'https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js';
+            script.async = true;
+            script.onload = bootBridge;
+            script.onerror = () => { window.__vkBridgeLoadFailed = true; };
+            document.head.appendChild(script);
         }
     },
 
@@ -1993,6 +2046,7 @@ const VKBridgeWrapper = {
             this.pendingRewardSound = null;
             this.rewardEarned = false;
             soundManager.setAdMuted(true);
+            this.showAdLoader(t('adLoading'));
 
             try {
                 window.AppBridge.showRewarded();
@@ -2079,12 +2133,36 @@ const VKBridgeWrapper = {
             .catch(() => finishAd());
     },
 
+    showAdLoader(statusText = '') {
+        const overlay = document.getElementById('adLoaderOverlay');
+        const textEl = document.getElementById('adLoaderText');
+        if (textEl) {
+            if (statusText) {
+                textEl.textContent = statusText;
+                textEl.classList.remove('hidden');
+            } else {
+                textEl.textContent = '';
+                textEl.classList.add('hidden');
+            }
+        }
+        if (overlay) {
+            overlay.classList.remove('hidden');
+        }
+    },
+
+    hideAdLoader() {
+        const overlay = document.getElementById('adLoaderOverlay');
+        if (overlay) {
+            overlay.classList.add('hidden');
+        }
+    },
+
     runNeutralRewardLoader(onComplete) {
         const overlay = document.getElementById('adLoaderOverlay');
         if (overlay) {
-            overlay.classList.remove('hidden');
+            this.showAdLoader('');
             setTimeout(() => {
-                overlay.classList.add('hidden');
+                this.hideAdLoader();
                 if (typeof onComplete === 'function') onComplete();
             }, 800);
         } else {
@@ -2096,7 +2174,7 @@ const VKBridgeWrapper = {
 /**
  * Global Callbacks for External `window.AppBridge`
  * - `window.onAppAdRewarded`: Grants the memorized reward (revive / double_coins / shop_coins)
- * - `window.onAppAdClosed`: Restores audio, resumes game loop, and runs post-close action
+ * - `window.onAppAdClosed`: Restores audio, resumes game loop, and notifies if ad was unavailable
  */
 window.onAppAdRewarded = function () {
     if (VKBridgeWrapper.rewardEarned) return;
@@ -2105,6 +2183,7 @@ window.onAppAdRewarded = function () {
     const rewardCb = VKBridgeWrapper.pendingRewardCallback;
     if (!rewardType && typeof rewardCb !== 'function') return;
 
+    VKBridgeWrapper.hideAdLoader();
     VKBridgeWrapper.rewardEarned = true;
     VKBridgeWrapper.pendingRewardType = null;
     VKBridgeWrapper.pendingRewardCallback = null;
@@ -2121,8 +2200,11 @@ window.onAppAdRewarded = function () {
 
 window.onAppAdClosed = function () {
     const adType = VKBridgeWrapper.pendingAdType;
+    const wasRewarded = VKBridgeWrapper.rewardEarned;
     const closeCb = VKBridgeWrapper.pendingCloseCallback;
     const deferredSound = VKBridgeWrapper.pendingRewardSound;
+
+    VKBridgeWrapper.hideAdLoader();
 
     if (adType === 'interstitial') {
         VKBridgeWrapper.lastInterstitialTime = Date.now();
@@ -2130,12 +2212,20 @@ window.onAppAdClosed = function () {
 
     VKBridgeWrapper.adInProgress = false;
     VKBridgeWrapper.pendingAdType = null;
+    VKBridgeWrapper.pendingRewardType = null;
+    VKBridgeWrapper.pendingRewardCallback = null;
     VKBridgeWrapper.pendingCloseCallback = null;
     VKBridgeWrapper.pendingRewardSound = null;
+    VKBridgeWrapper.rewardEarned = false;
 
     // Restore Web Audio and reset delta-time clock to prevent physics jump
     soundManager.setAdMuted(false);
     lastFrameTime = performance.now();
+
+    // Inform player cleanly if a rewarded ad closed without granting reward (e.g. not filled yet)
+    if (adType === 'rewarded' && !wasRewarded) {
+        showToast(t('adUnavailable'), 2000, true);
+    }
 
     if (deferredSound) {
         setTimeout(() => {
@@ -2295,14 +2385,15 @@ let lowAltitudeLossStreak = 0;
 let newbieAssistActive = false;
 
 let toastTimeout = null;
-function showToast(msg) {
+function showToast(msg, durationMs = 2200, isWarn = false) {
     if (!toastBanner) return;
     toastBanner.textContent = msg;
+    toastBanner.classList.toggle('warn', Boolean(isWarn));
     toastBanner.classList.add('show');
     clearTimeout(toastTimeout);
     toastTimeout = setTimeout(() => {
         toastBanner.classList.remove('show');
-    }, 2200);
+    }, durationMs);
 }
 
 // Initialize language & saved progress
@@ -4039,6 +4130,9 @@ function handleVisibilityOrBlur(hidden) {
     if (hidden) {
         isTabPaused = true;
         soundManager.setTabHidden(true);
+        if (VKBridgeWrapper.adInProgress) {
+            VKBridgeWrapper.hideAdLoader();
+        }
         input.leftKey = false;
         input.rightKey = false;
         input.touchLeft = false;
